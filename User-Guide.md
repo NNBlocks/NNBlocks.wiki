@@ -58,7 +58,7 @@ Now we will explain the `nnb.Model` class. If you just want to use the Models av
 
 Every Model in NNBlocks extends the `nnb.Model` class and overrides some methods. The three main methods that should be overridden are:
 #####init_options()
-This method is responsible for declaring the Model's options, such as activation function, window size etc. This method should return a `nnb.utils.Options` instance filled with the wanted options.
+This method is responsible for declaring any wanted options for the Model, such as activation function, window size etc. This method should return a `nnb.utils.Options` instance filled with the wanted options.
 You will normally want to mark this method as `@staticmethod` as it is not dependent on a Model instance.
 
 Example:
@@ -73,6 +73,8 @@ class FooModel(nnb.Model):
             value_type=int,
             required=True
         )
+        #activation_func is not a required option
+        #The default value is nnb.activation.sigmoid
         opts.add(
             name='activation_func',
             value=nnb.activation.sigmoid
@@ -131,7 +133,7 @@ b = BarModel(insize=10, outsize=5)
 print b.params
 #[W, b]
 ```
-As we can see in this example, the `BarModel` has two parameters, `W`, a matrix, and `b`, a vector. This example also introduces two things: How to access the filled `nnb.utils.Options` instance declared at the `init_options()` method and how to access a Model's parameters.
+As we can see in this example, the `BarModel` has two parameters, `W`, a matrix, and `b`, a vector. This example also introduces two things: How to access the filled `nnb.utils.Options` instance declared at the `init_options()` method and how to access a Model's tunable parameters.
 
 This example is not practical yet, since `BarModel` doesn't do any computations. The next method will address this.
 #####apply(self, inputs)
