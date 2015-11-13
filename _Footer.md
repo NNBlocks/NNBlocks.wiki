@@ -1,0 +1,1 @@
+NNBlocks is distributed under the GPL v3
