@@ -4,7 +4,7 @@ The NNBlocks framework and this guide are currently under heavy development.
 
 This guide will try to cover all of NNBlock's architecture, implemented Models and how someone can extend the framework.
 
-For suggestions about the framework, please [open an issue](https://github.com/NNBlocks/NNBlocks/issues/new) with the appropriate tags.
+For suggestions about the framework, please [open an issue](https://github.com/NNBlocks/NNBlocks/issues/new).
 
 ###Table of Contents
 
