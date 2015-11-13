@@ -48,7 +48,41 @@ Now you can simply `import nnb` in python to use NNBlocks.
 If you close the terminal you will have to export the `PYTHONPATH` variable again. To make the export permanent, append it to the `.bashrc` file or equivalent.
 
 ##Models
+The first thing to know about NNBlocks is how it does all of its computations. In NNBlocks we call all of the "blocks" __Models__. These Models are responsible for taking a certain number of __inputs__, applying some kind of computation and outputting a certain number of __outputs__. A Model can also have a certain number of __tunable parameters__ that will be adjusted later via gradient methods.
+
+How these Models are made and connected between each other will be presented in this section.
 ####The Model Class
+Now we will explain the `nnb.Model` class. If you just want to use the Models available, feel free to skip this subsection.
+
+Every Model in NNBlocks extends the `nnb.Model` class and overrides some methods. The three main methods that should be overridden are:
+#####init_options()
+This method is responsible for declaring the Model's options, such as activation function, window size etc. This method should return a `nnb.utils.Options` instance filled with the wanted options.
+You will normally want to mark this method as `@staticmethod` as it is not dependent on a Model instance.
+Example:
+```python
+class FooModel(nnb.Model):
+    @staticmethod
+    def init_options():
+        opts = nnb.utils.Options()
+        opts.add(
+            name='insize',
+            value_type=int,
+            required=True
+        )
+        opts.add(
+            name='activation_func',
+            value=nnb.activation.sigmoid
+        )
+f = FooModel()
+#ValueError! Should specify 'insize'
+f = FooModel(insize=2.5)
+#ValueError! 'insize' should be of type int
+f = FooModel(insize=3)
+#OK!
+```
+If you want more information on the `nnb.utils.Options` class, please read its class documentation.
+#####init_params(self)
+#####apply(self, inputs)
 #### Connecting Models
 #### The CustomModel
 #### Reading Models Documentation
