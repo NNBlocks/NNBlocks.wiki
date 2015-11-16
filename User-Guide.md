@@ -54,7 +54,7 @@ The first thing to know about NNBlocks is how it does all of its computations. I
 
 How these Models are made and connected between each other will be presented in this section.
 ####The Model Class
-Now we will explain the `nnb.Model` class. If you just want to use the Models available, feel free to skip this subsection.
+Now we will explain the `nnb.Model` class. If you just want to use the Models available, feel free to [skip this subsection](#connecting-models).
 
 Every Model in NNBlocks extends the `nnb.Model` class and overrides some methods. The three main methods that should be overridden are:
 #####init_options()
@@ -185,7 +185,42 @@ class SimplePerceptronLayer(nnb.Model):
 
         return nnb.activation.sigmoid(x.dot(W) + b)
 ```
+This example shows how the three main methods of the `nnb.Model` class play a part in implementing a simple Perceptron layer of a Neural Network. This Model will accept a single matrix as input and output a single matrix. Keep reading to know how this Model can be used.
+
 #### Connecting Models
+Single models are of little use if there is no way to connect them. This section will explain how one can use __Horizontal Joins__ and __Vertical Joins__ to declare a fully functional Model.
+
+##### Horizontal Joins
+The simplest join is the Horizontal Join, where it simply takes all outputs of a Model and forwards it to the input of another. One can declare a Horizontal Join using the `nnb.HorizontalJoinModel`, but NNBlocks features a simpler way to do this, with the bitwise OR operator (`|`).
+
+You can visualize a Horizontal Join like this:
+
+![Horizontal Join](http://i.imgur.com/c6aQGMI.png) 
+
+Lets use the previously declared `SimplePerceptronLayer` to build an useful Model:
+```python
+inp = nnb.InputLayer(ndim=2, name='network_inputs')
+l1 = SimplePerceptronLayer(insize=5, outsize=50)
+l2 = SimplePerceptronLayer(insize=50, outsize=30)
+l3 = SimplePerceptronLayer(insize=30, outsize=5)
+
+neuralnet = inp | l1 | l2 | l3
+feedforward_func = neuralnet.compile()
+print feedforward_func([0.1, 0.8, 0.2, 0.6, 0.3])
+```
+Now we are getting somewhere. We used 4 neural network layers of sizes 5 (the input layer), 50, 30 and 5. The input layer is crucial here. Every Model needs an input, and the way the first input is generated is with the `nnb.InputLayer` Model.
+
+In this example we can also see how to compile a model, using the `compile()` method of the `nnb.Model` class. This method will collect all of the Models' inputs and pass them along the Models graph. If you are familiar with Theano and would like to handle the input/output variables directly, use the `get_io()` method.
+
+We will soon cover how to train these Models' tunable parameters (weight matrices, in this case), but there are a couple of things you should read first, so try not to skip the whole guide.
+
+##### Vertical Joins
+
+The second way to join Models is via the `nnb.VerticalJoinModel`. This join, in its simpler use case, will take a Model's outputs and forward them to two Models inputs concurrently. After both Models had their `apply(self, inputs)` method called for the same inputs, their outputs are combined for the next Model's input. For example, if the first Model in the Vertical Join has 3 outputs and the second Model has 2 outputs, the next Model receiving their outputs will be getting an `inputs` list parameter of length 5.
+
+Visually, one can understand the Vertical Join like this:
+
+![Vertical Model](http://i.imgur.com/vCssRxh.png)
 #### The CustomModel
 #### Reading Models Documentation
 ##Trainers
