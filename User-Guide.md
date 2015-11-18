@@ -208,7 +208,7 @@ neuralnet = inp | l1 | l2 | l3
 feedforward_func = neuralnet.compile()
 print feedforward_func([0.1, 0.8, 0.2, 0.6, 0.3])
 ```
-Now we are getting somewhere. We used 4 neural network layers of sizes 5 (the input layer), 50, 30 and 5. The input layer is crucial here. Every Model needs an input, and the way the first input is generated is with the `nnb.InputLayer` Model.
+Now we are getting somewhere. We used 4 neural network layers of sizes 5 (the input layer), 50, 30 and 5. The input layer is crucial here. Every Model needs an __user input__ to be the input of the first block, and the way this user input is generated is with the `nnb.InputLayer` Model.
 
 In this example we can also see how to compile a model, using the `compile()` method of the `nnb.Model` class. This method will collect all of the Models' inputs and pass them along the Models graph. If you are familiar with Theano and would like to handle the input/output variables directly, use the `get_io()` method.
 
@@ -221,7 +221,71 @@ The second way to join Models is via the `nnb.VerticalJoinModel`. This join, in 
 Visually, one can understand the Vertical Join like this:
 
 ![Vertical Model](http://i.imgur.com/vCssRxh.png)
+
+Vertical Joins are more flexible than the last figure shows. They can be used to, for example, insert a new user input in the middle of the model:
+
+![Vertical Model 2](http://i.imgur.com/lgal9UR.png)
+
+Just like the Horizontal Join, the Vertical Join does not need to be created using the `nnb.VerticalJoinModel`. One can simply use the bitwise AND operator (`&`).
+
+In this next example we will show two neural networks (created with the previously declared `SimplePerceptronLayer`), each with its own input layer, being stacked with a third neural network.
+
+```python
+inp1 = nnb.InputLayer(ndim=2, name="input_first_nn")
+l11 = SimplePerceptronLayer(insize=5, outsize=50)
+l12 = SimplePerceptronLayer(insize=50, outsize=30)
+l13 = SimplePerceptronLayer(insize=30, outsize=5)
+
+inp2 = nnb.InputLayer(ndim=2, name="input_second_nn")
+l21 = SimplePerceptronLayer(insize=3, outsize=30)
+l22 = SimplePerceptronLayer(insize=30, outsize=40)
+l23 = SimplePerceptronLayer(insize=40, outsize=5)
+
+nn1 = inp1 | l11 | l12 | l13
+nn2 = inp2 | l21 | l22 | l23
+nn3 = SimplePerceptronLayer(insize=10, outsize=5)
+
+concat_model = nnb.ConcatenationModel(axis=1)
+
+final_model = (nn1 & nn2) | concat_model | nn3
+feedforward_func = final_model.compile()
+feedforward([0.1, 0.8, 0.2, 0.6, 0.3], [0.5, 0.2, 0.6])
+```
+
+This is a more extensive example, with 3 neural networks, two with 3 layers and one with a single layer. Take notice on the `nnb.ConcatenationModel` showed here. This is one of the useful Models provided by NNBlocks. This Model just Concatenates its inputs together on the specified axis, in this case axis 1.
+
+This example starts to show what we mean by saying that NNBlocks is flexible, but we are not quite done with showing the full flexibility of NNBlocks. The two next subsections will continue to present this.
+
 #### The CustomModel
+When starting to code NNBlocks to be able to handle compositionality models, we realized that it was impossible to cover every single technique in the compositionality literature without doing a simple _ad hoc_ framework. So the first big decision of the project was "Let's simply not implement all the models, but make it possible to implement them easily". The `nnb.CustomModel` is the simplest way of implementing your own Model, without even needing to extend the `nnb.Model` class.
+
+Although easy to use, you will quickly realize that the Models created with the `nnb.CustomModel` are not good to be reused in various parts of a project. If you need a Model that is reusable, we recommend you to implement your own Model extending the `nnb.Model` class.
+
+The `nnb.CustomModel` has two initialization parameters. The first, the `params` parameter, is simply a list of numpy ndarrays that you would like to be tunable parameters. The second, the `fn` parameter, is a function that will do the computation of the outputs, given the inputs and the tunable parameters. Imagine the `fn` function as being the equivalent of the `apply(self, inputs)` method, but with slightly different parameters.
+
+The parameters passed to the `fn` function will be, respectively, the Model's inputs (one function parameter for each input) and the tunable parameters (again, one function parameter for each tunable parameter). Unlike the `apply(self, inputs)` method, the `fn` function is not required to return a list of outputs. It can return a single output, a tuple of outputs or, again, a list of outputs. The following example will make all of this clear.
+
+```python
+inp1 = nnb.InputLayer(ndim=1, name="vector_input")
+inp2 = nnb.InputLayer(ndim=0, name="scalar_input")
+
+vector_param = np.ones(shape=(5,))
+scalar_param = np.asarray(2.)
+tunable_params = [vector_param, scalar_param]
+
+def custom_func(vector_input, scalar_input, vector_param, scalar_param):
+    return (scalar_input / scalar_param) * vector_input.dot(vector_param)
+
+custom_model = nnb.CustomModel(params=tunable_params, fn=custom_func)
+
+final_model = (inp1 * inp2) | custom_model
+feedforward_func = final_model.compile()
+feedforward_func([2, 1, 5, 2, 6], 2.5)
+```
+This Model, which does the simple computation of ![](http://i.imgur.com/TMbVINj.gif), have 2 inputs (denoted by x's) and 2 tunable parameters (denoted by lambdas). This computation might be useless, but the concept of implementing an arbitrary computation that easily is the important part. You are never constrained by the implemented Models of NNBlocks, they are just there to save you some time.
+
+Thanks to Theano, without a single extra line of code, your Custom Models will be automatically differentiated so the tunable parameters can be adjusted. They can even run on GPU just the way we wrote them in the example.
+
 #### Reading Models Documentation
 ##Trainers
 ##The TrainSupervisor
