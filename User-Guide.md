@@ -34,8 +34,14 @@ NNBlocks also tries to implement the latest advances of Artificial Neural Networ
 In theory NNBlocks can be used in any kind of task, but the development of the framework will always favor the linguistics tasks needs over others. Because of this, a lot of the "blocks" already implemented seem to be made to operate on word vectors. For example, all the 'insize' parameters of the Models refer to the length of the input word vectors.
 
 ##Installing
+NNBlocks has a `setup.py` script in its root directory. The easiest way to install NNBlocks is by having setuptoools installed and running the command:
 
-NNBlocks doesn't have any special way to be installed yet. To use NNBlocks in Unix systems, for example, one can first install [Theano](http://deeplearning.net/software/theano/) and, after that, do the following:
+```sh
+sudo python setup.py install
+```
+
+If you don't have and don't want to install setuptools, you will have to put NNBlocks in your `PYTHONPATH` and install the dependencies manually. To use NNBlocks in Unix systems, for example, one can first install [Theano](http://deeplearning.net/software/theano/) and, after that, do the following:
+
 ```sh
 cd ~
 git clone https://github.com/NNBlocks/NNBlocks
