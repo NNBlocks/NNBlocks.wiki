@@ -278,7 +278,7 @@ def custom_func(vector_input, scalar_input, vector_param, scalar_param):
 
 custom_model = nnb.CustomModel(params=tunable_params, fn=custom_func)
 
-final_model = (inp1 * inp2) | custom_model
+final_model = (inp1 & inp2) | custom_model
 feedforward_func = final_model.compile()
 feedforward_func([2, 1, 5, 2, 6], 2.5)
 ```
