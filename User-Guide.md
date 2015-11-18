@@ -274,7 +274,7 @@ scalar_param = np.asarray(2.)
 tunable_params = [vector_param, scalar_param]
 
 def custom_func(vector_input, scalar_input, vector_param, scalar_param):
-    return (scalar_input / scalar_param) * vector_input.dot(vector_param)
+    return vector_input.dot(vector_param) * (scalar_input / scalar_param)
 
 custom_model = nnb.CustomModel(params=tunable_params, fn=custom_func)
 
