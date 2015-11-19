@@ -14,7 +14,8 @@ For suggestions about the framework, please [open an issue](https://github.com/N
   1. [The Model Class](#the-model-class)
   2. [Connecting Models](#connecting-models)
   3. [The CustomModel](#the-custommodel)
-  4. [Reading Models Documentation](#reading-models-documentation)
+  4. [Models Inside Models](#models-inside-models)
+  5. [Reading Models Documentation](#reading-models-documentation)
 4. [Trainers](#trainers)
 5. [The TrainSupervisor](#the-trainsupervisor)
   1. [Using the TrainSupervisor with Default Options](#using-the-trainsupervisor-with-default-options)
@@ -292,6 +293,7 @@ This Model, which does the simple computation of ![](http://i.imgur.com/TMbVINj.
 
 Thanks to Theano, without a single extra line of code, your Custom Models will be automatically differentiated so the tunable parameters can be adjusted. They can even run on GPU just the way we wrote them in the example.
 
+#### Models Inside Models
 #### Reading Models Documentation
 ##Trainers
 ##The TrainSupervisor
