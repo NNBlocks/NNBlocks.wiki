@@ -190,7 +190,7 @@ class SimplePerceptronLayer(nnb.Model):
         b = self.params[1]
         x = inputs[0]
 
-        return nnb.activation.sigmoid(x.dot(W) + b)
+        return [nnb.activation.sigmoid(x.dot(W) + b)]
 ```
 This example shows how the three main methods of the `nnb.Model` class play a part in implementing a simple Perceptron layer of a Neural Network. This Model will accept a single matrix as input and output a single matrix. Keep reading to know how this Model can be used.
 
@@ -294,6 +294,60 @@ This Model, which does the simple computation of ![](http://i.imgur.com/TMbVINj.
 Thanks to Theano, without a single extra line of code, your Custom Models will be automatically differentiated so the tunable parameters can be adjusted. They can even run on GPU just the way we wrote them in the example.
 
 #### Models Inside Models
+Another great thing that drives the flexibility of NNBlocks is the ability to use __auxiliary Models__ inside your Model. That way, you can have abstract Models with flexible behaviour.
+
+To use an auxiliary Model, you need to do 3 things:
+1. Make the auxiliary Model part of your Model's options. This is the best way to parametrize your Model's behaviour.
+```python
+    @staticmethod
+    def init_options():
+        opts = nnb.utils.Options()
+
+        #Insert your Model's options here
+
+        opts.add(
+            name='model',
+            value_type=nnb.Model,
+            required=True
+        )
+        return opts
+```
+2. Make the auxiliary Model's tunable parameters part of your Model's `param` list. NNBlocks can't reach the auxiliary Model's tunable parameters, so you will have to adopt them as part of your Model.
+```python
+    def init_params(self):
+        my_params = []
+
+        #Insert your Model's tunable parameters here
+
+        model = self.options.get('model')
+        my_params += model.params
+
+        return my_params
+```
+3. Detect the auxiliary Model's user inputs. Sometimes the auxiliary Model have its own user inputs (by having `InputLayer`s in it). These user inputs are also not reachable by NNBlocks, so you should adopt them too. This can be done by overriding the `_get_inputs(self)` method like so:
+```python
+    def _get_inputs(self):
+        model = self.options.get('model')
+        return model._get_inputs()
+```
+
+With these steps you can now simply use your own auxiliary Model! Be careful to always wrap the Model's inputs in a list and remember the Model's outputs are also in a list.
+```python
+    def apply(self, inputs):
+        x = inputs[0]
+
+        #Insert your Model's logic here
+
+        model = self.options.get('model')
+        y = model.apply([x])[0]
+
+        #Continue your logic here
+
+        return [y]
+```
+
+The full awesomeness of auxiliary Models are seen when you are working with things like Recursive/Recurrent Neural Networks, where the structure of the computations are always the same, but the way they are done is always different, with things like LSTM, Recursive Neural Tensor Networks, Matrix-Vector RNN etc.
+
 #### Reading Models Documentation
 ##Trainers
 ##The TrainSupervisor
