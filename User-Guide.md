@@ -297,39 +297,45 @@ Thanks to Theano, without a single extra line of code, your Custom Models will b
 Another great thing that drives the flexibility of NNBlocks is the ability to use __auxiliary Models__ inside your Model. That way, you can have abstract Models with flexible behaviour.
 
 To use an auxiliary Model, you need to do 3 things:
+
 1. Make the auxiliary Model part of your Model's options. This is the best way to parametrize your Model's behaviour.
-```python
-    @staticmethod
-    def init_options():
-        opts = nnb.utils.Options()
 
-        #Insert your Model's options here
+    ```python
+        @staticmethod
+        def init_options():
+            opts = nnb.utils.Options()
 
-        opts.add(
-            name='model',
-            value_type=nnb.Model,
-            required=True
-        )
-        return opts
-```
+            #Insert your Model's options here
+
+            opts.add(
+                name='model',
+                value_type=nnb.Model,
+                required=True
+            )
+            return opts
+    ```
+
 2. Make the auxiliary Model's tunable parameters part of your Model's `param` list. NNBlocks can't reach the auxiliary Model's tunable parameters, so you will have to adopt them as part of your Model.
-```python
-    def init_params(self):
-        my_params = []
 
-        #Insert your Model's tunable parameters here
+    ```python
+        def init_params(self):
+            my_params = []
 
-        model = self.options.get('model')
-        my_params += model.params
+            #Insert your Model's tunable parameters here
 
-        return my_params
-```
+            model = self.options.get('model')
+            my_params += model.params
+
+            return my_params
+    ```
+
 3. Detect the auxiliary Model's user inputs. Sometimes the auxiliary Model have its own user inputs (by having `InputLayer`s in it). These user inputs are also not reachable by NNBlocks, so you should adopt them too. This can be done by overriding the `_get_inputs(self)` method like so:
-```python
-    def _get_inputs(self):
-        model = self.options.get('model')
-        return model._get_inputs()
-```
+
+    ```python
+        def _get_inputs(self):
+            model = self.options.get('model')
+            return model._get_inputs()
+    ```
 
 With these steps you can now simply use your own auxiliary Model! Be careful to always wrap the Model's inputs in a list and remember the Model's outputs are also in a list.
 ```python
@@ -346,7 +352,7 @@ With these steps you can now simply use your own auxiliary Model! Be careful to 
         return [y]
 ```
 
-The full awesomeness of auxiliary Models are seen when you are working with things like Recursive/Recurrent Neural Networks, where the structure of the computations are always the same, but the way they are done is always different, with things like LSTM, Recursive Neural Tensor Networks, Matrix-Vector RNN etc.
+The full awesomeness of auxiliary Models is seen when you are working with things like Recursive/Recurrent Neural Networks, where the structure of the computations are always the same, but the way they are done is always different, with things like LSTM, Recursive Neural Tensor Networks, Matrix-Vector RNN etc.
 
 #### Reading Models Documentation
 ##Trainers
