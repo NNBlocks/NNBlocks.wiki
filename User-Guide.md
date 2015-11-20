@@ -355,6 +355,85 @@ With these steps you can now simply use your own auxiliary Model! Be careful to 
 The full awesomeness of auxiliary Models is seen when you are working with things like Recursive/Recurrent Neural Networks, where the structure of the computations are always the same, but the way they are done is always different, with things like LSTM, Recursive Neural Tensor Networks, Matrix-Vector RNN etc.
 
 #### Reading Models Documentation
+When building a Model with NNBlocks a nice thing you should know is how to read a Model's documentation. A Model's way of processing its inputs is not described in the `apply(self, inputs)` method docstring, just as the Model's tunable parameters are not described in the `init_params(self)` method. Instead, we decided to put all of a Model's information in the class docstring. Here is a demonstration on how this docstring is written:
+
+```python
+class FooModel(nnb.Model):
+    """Few words about what the Model is
+    Longer description of the Model and some observations. After this
+    description, the first thing to write is the Model's initialization
+    parameters. After that the inputs, outputs and tunable parameters are
+    described.
+
+    :param param1: Optional int. A toy example parameter and what it does. If
+        not set, the default value is 42.
+    :param param2: Required int or list of ints. Another toy example parameter.
+    :param model: Required Model. Auxiliary Model for the toy example.
+
+    Inputs:
+        A description about the Model's inputs. The description must contain
+            the expected number of inputs, their shape description and any other
+            constraints applied.
+
+    Outputs:
+        Just like the Inputs section, this section contains all information
+            about the Model's outputs.
+
+    Tunable Parameters:
+        Here is described the tunable parameters in the Model. Normally this
+            will be an ordered list with the parameters' names. Their order must
+            be the same as the parameters are found in the `params` list of the
+            Model.
+    """
+
+    #rest of the Model's implementation...
+```
+
+As an example of this format, here is the `nnb.PerceptronLayer`'s documentation:
+
+```python
+class PerceptronLayer(Model):
+    """A Perceptron layer
+    This Model implements a Perceptron Layer for Neural Networks. The horizontal
+    joining of several of these layers forms a Multilayer Perceptron.
+    This Model will take a single input x and output
+    activation_func(x.dot(W) + b).
+
+    :param insize: Required int. The input size. If the input of this model is
+        a vector, insize will be the vector's length. If the input is a matrix,
+        insize will be the length of each row.
+    :param outsize: Required int. The output size. This can be thought as the
+        layer's number of neurons. If the input is a vector, outsize is the
+        length of the output vector. If the input is a matrix, outsize is the
+        length of each row of the output matrix.
+    :param activation_func: Optional callable object. This is the activation
+        function used in the weighted average of the input vector. This function
+        should use only theano operations. Default is nnb.activation.sigmoid
+    :param W: Optional numpy ndarray with ndim=2. If set, the weights of this
+        layer are not randomly initialized. Instead they are set to this
+        parameter's value.
+    :param b: Optional numpy ndarray with ndim=1. If set, the bias vector of
+        this layer is not initialized with zeros. Instead it is set to this
+        parameter's value.
+
+    Inputs:
+        A single input x with x.ndim=1 or x.ndim=2. x.shape[-1] should be equal
+            to the insize parameter
+
+    Outputs:
+        A single output y with y.ndim=x.ndim and y.shape[-1] equal to the
+            outsize parameter.
+
+    Tunable Parameters:
+        W - Weight matrix
+        b - Bias vector
+    """
+
+    #rest of the Model's implementation...
+```
+
+One thing to be noticed here is that we are not afraid to write some numpy notation in the middle of the documentation, like `x.shape[-1]`. This is easiest way to describe the inputs/outputs shape and any other way would get confusing or ambiguous.
+
 ##Trainers
 ##The TrainSupervisor
 ####Using the TrainSupervisor with Default Options
