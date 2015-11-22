@@ -435,6 +435,76 @@ class PerceptronLayer(Model):
 One thing to be noticed here is that we are not afraid to write some numpy notation in the middle of the documentation, like `x.shape[-1]`. This is easiest way to describe the inputs/outputs shape and any other way would get confusing or ambiguous.
 
 ##Trainers
+The reason why we are building our Models is because we want to be able to train their tunable parameters for some given task. The way NNBlocks do this is with __Trainers__.
+
+What Trainers do, basically, is minimize a Model's __single output__, given some set of inputs. So the first thing to be noticed here is that the Model being trained needs to have a single output. As we shall see, this doesn't constraints a Model's architecture at all.
+The second thing to notice is that a Trainer doesn't know what a cost function is. Instead it just tries to minimize any given function.
+
+Let's take a look at an example:
+
+```python
+nn_inp = nnb.InputLayer(ndim=2)
+l1 = nnb.PerceptronLayer(insize=10, outsize=50)
+l2 = nnb.PerceptronLayer(insize=50, outsize=20)
+sm = nnb.SoftmaxLayer(insize=20, outsize=5)
+
+network = nn_inp | l1 | l2 | sm
+
+expected_output = nnb.InputLayer(ndim=1, dtype='int32')
+cost_func = nnb.cost.NegativeLogLikelihoodError()
+
+network_cost = (network & expected_output) | cost_func
+
+trainer = nnb.train.AdagradTrainer(model=network_cost, learning_rate=0.1)
+
+example1_inp = np.asarray(
+    [
+        [0.1, 0.4, 0.2, 0.6, 0.2, 0.5, 0.2, 0.7, 0.1, 0.6],
+        [0.6, 0.8, 0.1, 0.8, 0.1, 0.9, 0.9, 0.6, 0.3, 0.7],
+        [0.2, 0.3, 0.7, 0.2, 0.8, 0.2, 0.3, 0.4, 0.6, 0.4],
+        [0.7, 0.7, 0.3, 0.8, 0.3, 0.5, 0.1, 0.2, 0.3, 0.9]
+    ]
+)
+example1_expected = np.asarray(
+    [0, 2, 4, 2]
+)
+example1 = [example1_inp, example1_expected]
+example2_inp = np.asarray(
+    [
+        [0.5, 0.7, 0.1, 0.6, 0.2, 0.1, 0.8, 0.2, 0.7, 0.6],
+        [0.2, 0.4, 0.6, 0.2, 0.3, 0.3, 0.2, 0.6, 0.3, 0.2],
+        [0.1, 0.2, 0.2, 0.7, 0.8, 0.2, 0.5, 0.5, 0.3, 0.7]
+    ]
+)
+example2_expected = np.asarray(
+    [2, 2, 3]
+)
+example2 = [example2_inp, example2_expected]
+
+trainer.train([example1, example2])
+```
+
+In this example, we build a 3-layer neural network with a softmax function at the end. This neural network is prepared to receive input vectors of length 10 and it will output probabilities for 5 classes. After building our Model we would like to minimize a negative log likelihood cost function, so we append it to our Model and pass it to the Trainer.
+
+Now we are ready to use the `train(self, inputs)` method of the Trainer. This method will take a list of the Model's inputs and adjust the tunable parameters once. In the example we create a stub dataset and pass it to the Trainer, which will do a single batch training.
+
+To implement a simple mini-batch training with a Trainer we can write:
+
+```python
+dataset = get_dataset()
+trainer = get_trainer()
+epoch_num = 0
+BATCH_SIZE = 20
+
+while continue_training():
+    print "EPOCH {0}".format(epoch)
+    for i in range(len(dataset) / BATCH_SIZE):
+        start_index = i * BATCH_SIZE
+        end_index = (i + 1) * BATCH_SIZE
+
+        trainer.train(dataset[start_index:end_index])
+```
+
 ##The TrainSupervisor
 ####Using the TrainSupervisor with Default Options
 ####Custom Procedures
