@@ -437,8 +437,7 @@ One thing to be noticed here is that we are not afraid to write some numpy notat
 ##Trainers
 The reason why we are building our Models is because we want to be able to train their tunable parameters for some given task. The way NNBlocks do this is with __Trainers__.
 
-What Trainers do, basically, is minimize a Model's __single output__, given some set of inputs. So the first thing to be noticed here is that the Model being trained needs to have a single output. As we shall see, this doesn't constraints a Model's architecture at all.
-The second thing to notice is that a Trainer doesn't know what a cost function is. Instead it just tries to minimize any given function.
+What Trainers do, basically, is minimize a Model's __single output__, given some set of inputs. So the first thing to be noticed here is that the Model being trained needs to have a single output. The second thing to notice is that a Trainer doesn't know what a cost function is. Instead it just tries to minimize any given function.
 
 Let's take a look at an example:
 
@@ -505,7 +504,11 @@ while continue_training():
         trainer.train(dataset[start_index:end_index])
 ```
 
+Using Trainers anyone can train a Model, but NNBlocks still provides a set of training tools. These tools are contained in the `nnb.train.TrainSupervisor`. The next section will discuss these tools.
+
 ##The TrainSupervisor
+When writing the code to train a Model, one will often write functions to do mini-batch training, plotting, evaluating, keeping the best tunable parameters etc. The `nnb.train.TrainSupervisor` class tries to encapsulate all of these procedures. This way, if properly set, a Model can be trained with a single method call.
+
 ####Using the TrainSupervisor with Default Options
 ####Custom Procedures
 ##Neural Network Models
