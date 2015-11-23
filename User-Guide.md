@@ -506,11 +506,120 @@ while continue_training():
 
 Using Trainers anyone can train a Model, but NNBlocks still provides a set of training tools. These tools are contained in the `nnb.train.TrainSupervisor`. The next section will discuss these tools.
 
+Trainers also have a built in capacity to add L2 and L1 regularization. This can be done by passing a dictionary to the `L2_reg` and `L1_reg` parameters.
+
+```python
+nn_inp = nnb.InputLayer(ndim=2)
+l1 = nnb.PerceptronLayer(insize=10, outsize=50)
+l2 = nnb.PerceptronLayer(insize=50, outsize=20)
+sm = nnb.SoftmaxLayer(insize=20, outsize=5)
+
+network = nn_inp | l1 | l2 | sm
+
+expected_output = nnb.InputLayer(ndim=1, dtype='int32')
+cost_func = nnb.cost.NegativeLogLikelihoodError()
+
+network_cost = (network & expected_output) | cost_func
+
+L2 = {
+    tuple(l1.params): 1e-3,
+    tuple(l2.params): 1e-4,
+    tuple(sm.params): 1e-3
+}
+
+trainer = nnb.train.AdagradTrainer(model=network_cost, learning_rate=0.1,
+                                    L2_reg=L2)
+```
+
 ##The TrainSupervisor
+> The `TrainSupervisor` is still very new, so please leave some suggestions/opinions about it in our Issue tracker. Thank you!
+
 When writing the code to train a Model, one will often write functions to do mini-batch training, plotting, evaluating, keeping the best tunable parameters etc. The `nnb.train.TrainSupervisor` class tries to encapsulate all of these procedures. This way, if properly set, a Model can be trained with a single method call.
 
-####Using the TrainSupervisor with Default Options
+The `TrainSupervisor` takes a Trainer and an evaluation Model. The trainer is used to adjust the tunable parameters and the evaluation Model is used in a given evaluation dataset. This evaluation can be used to choose the best parameters, plot cost curves, early stopping and, with the help of __custom procedures__, anything you want. Here is an example on how to use the `TrainSupervisor`:
+
+```python
+import theano.tensor as T
+import nnb
+
+dataset = get_dataset()
+datasplit = int(len(dataset) * 0.8)
+train_dataset = dataset[:datasplit]
+eval_dataset = dataset[datasplit:]
+
+network = get_model()
+expected_out = nnb.InputLayer(ndim=1, dtype='int32')
+cost_func = nnb.cost.NegativeLogLikelihoodError()
+cost = (network & expected_out) | cost_func
+
+trainer = nnb.train.SGDTrainer(model=cost)
+
+def errors(p_y, expected_y):
+    predicted_y = T.argmax(p_y, axis=1)
+    return 1 - T.mean(T.eq(predicted_y, expected_y))
+
+eval_func = nnb.CustomModel(fn=errors)
+eval_model = (network & expected_out) | eval_func
+
+train_sup = nnb.train.TrainSupervisor(trainer=trainer,
+    dataset=train_dataset, eval_model=eval_model,
+    eval_dataset=eval_dataset, eval_interval=1,
+    eval_model_is_cost=True, max_no_improve=10, epochs_num=200,
+    permute_train=True, batch_size=20, plot=True)
+
+train_sup.train()
+```
+
+Here we are trying to train a model for a classification task. In this example we can see a lot of parameters for the `TrainSupervisor`:
+
+* __trainer__ -- The trainer the `TrainSupervisor` will use
+* __dataset__ -- The dataset that will be iterated in the batch training, much like the example of the previous section
+* __eval_model__ -- Model used to evaluate the tunable parameters. If this is not set, the Model passed to the Trainer will be used as an evaluation Model and the __eval_model_is_cost__ is set to True
+* __eval_dataset__ -- When evaluating, the `TrainSupervisor` will use the __eval_model__ in this dataset. If this parameter is not set, the `TrainSupervisor` will make a copy of the __dataset__ parameter and use it to evaluate
+* __eval_interval__ -- This integer will tell how many epochs will go by before evaluating. Default value is 1
+* __eval_model_is_cost__ -- This parameter lets the `TrainSupervisor` know tha the evaluation Model is a cost function. This cost function doesn't need to be exactly the same as the cost used for the trainer. When this parameter is True, the `TrainSupervisor` can keep the best tunable parameters based on the evaluation Model, do early stopping and plot the evaluation cost while training. If you specify this parameter, you lose some flexibility in your training, as the `TrainSupervisor` can't use external scripts for evaluation or can't use a more sophisticated approach on how to choose the best parameters.
+* __max_no_improve__ -- When __eval_model_is_cost__ is set to True, the `TrainSupervisor` will use this parameter to implement early stopping. This parameter tell how many epochs can go by without an improvement in the evaluation Model
+* __epochs_num__ -- The maximum number of epochs to train. This is optional
+* __permute_train__ -- If True the __dataset__ will be shuffled every epoch. Default is True
+* __batch_size__ -- The mini-batch size. If not specified, `batch_size = len(dataset)`
+* __plot__ -- If __eval_model_is_cost__ is True, the `TrainSupervisor` will use matplotlib to plot a line where the x axis is the number of epochs and the y axis is the mean cost using the evaluation Model in the evaluation dataset
+
+The `TrainSupervisor`'s behavior can be further specified by using the custom procedures, as we shall see.
+
 ####Custom Procedures
+The __custom_procedures__ parameter of the `TrainSupervisor` is a list of functions, each with a single parameter. These functions will be called with a `TrainingDescriptor` object every epoch. For information about the `TrainDescriptor` class, take a look in its documentation in the `NNBlocks/nnb/train/train_supervisor.py` file.
+
+Let's say we have an external function to evaluate a Model and we want to early stop the training as soon as this evaluation metric hits a certain threshold. This next example illustrates this situation:
+
+```python
+dataset = get_dataset()
+datasplit = int(len(dataset) * 0.8)
+train_dataset = dataset[:datasplit]
+eval_dataset = dataset[datasplit:]
+
+network = get_model()
+expected_out = nnb.InputLayer(ndim=1, dtype='int32')
+cost_func = nnb.cost.NegativeLogLikelihoodError()
+cost = (network & expected_out) | cost_func
+
+trainer = nnb.train.SGDTrainer(model=cost)
+
+def custom_eval(descriptor):
+    metric = external_eval_func(descriptor.last_eval_results)
+    if metric <= THRESHOLD:
+        raise nnb.train.StopTraining()
+
+train_sup = nnb.train.TrainSupervisor(trainer=trainer, eval_model=network,
+    custom_procedures=[custom_eval], dataset=train_dataset,
+    eval_dataset=eval_dataset, epochs_num=200, batch_size=20)
+
+train_sup.train()
+```
+
+Now, using the `nnb.train.StopTraining`, our training will early stop. If we wanted to execute this custom procedure every 5 epochs instead of every epoch, we can replace `custom_procedures=[custom_eval]` with `custom_procedures=[(5, custom_eval)]`.
+
+Using this feature, you can train your Models in any way wanted. Just set up some custom procedures to plot, save parameters, early stop etc. and you are good to go.
+
 ##Neural Network Models
 ####The Standard Models
 ####The RecursiveNeuralNetwork
